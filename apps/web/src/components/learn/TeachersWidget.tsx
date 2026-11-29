@@ -12,6 +12,8 @@ import {
   type SkillTeacher,
 } from '@/lib/teacher-students-queries'
 import { fetchMyAssignments, type MyAssignmentRow } from '@/lib/teach-assignments-queries'
+import { fetchMyMaterials, type MyMaterialRow } from '@/lib/teach-materials-queries'
+import { MaterialReaderModal } from '@/components/teach/materials/MaterialReader'
 import { LEVEL_LABELS, ROLE_LABELS, VERIFIED_LABELS } from '@/types/teaching'
 import { formatNameWithTitles } from '@/components/teach/teach-utils'
 import { YourTeacherCard } from './YourTeacherCard'
@@ -29,10 +31,12 @@ export function TeachersWidget({ skillNodeId }: { skillNodeId: string }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const openId = params.get('assignment')
+  const materialId = params.get('material')
 
   const [teachers, setTeachers] = useState<SkillTeacher[]>([])
   const [links, setLinks] = useState<MyTeacherLink[]>([])
   const [assignments, setAssignments] = useState<MyAssignmentRow[] | null>(null)
+  const [materials, setMaterials] = useState<MyMaterialRow[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -48,12 +52,14 @@ export function TeachersWidget({ skillNodeId }: { skillNodeId: string }) {
       fetchSkillTeachers(skillNodeId),
       userId ? fetchMyTeacherLinks(userId, skillNodeId) : Promise.resolve([]),
       userId ? fetchMyAssignments(skillNodeId) : Promise.resolve([]),
+      userId ? fetchMyMaterials(skillNodeId) : Promise.resolve([]),
     ])
-      .then(([t, l, a]) => {
+      .then(([t, l, a, m]) => {
         if (!alive) return
         setTeachers(t)
         setLinks(l)
         setAssignments(a)
+        setMaterials(m)
         setError(null)
       })
       .catch(() => { if (alive) setError('Could not load teachers.') })
@@ -83,13 +89,15 @@ export function TeachersWidget({ skillNodeId }: { skillNodeId: string }) {
     }
   }
 
-  const setOpen = (id: string | null) =>
+  // ?assignment=<id> / ?material=<id> drive the two dialogs (also used by notification links)
+  const setParam = (key: 'assignment' | 'material', id: string | null) =>
     setParams(p => {
       const next = new URLSearchParams(p)
-      if (id) next.set('assignment', id)
-      else next.delete('assignment')
+      if (id) next.set(key, id)
+      else next.delete(key)
       return next
     })
+  const setOpen = (id: string | null) => setParam('assignment', id)
 
   const active = links.filter(l => l.status === 'active')
   const teacherNames = new Map(active.map(l => [l.teacherId, teachers.find(t => t.userId === l.teacherId)?.name ?? l.teacherName]))
@@ -133,6 +141,8 @@ export function TeachersWidget({ skillNodeId }: { skillNodeId: string }) {
                 name={t ? formatNameWithTitles(t.name, t.titleBefore, t.titleAfter) : l.teacherName}
                 pictureUrl={t?.photoUrl ?? t?.avatarUrl ?? l.teacherAvatarUrl}
                 assignments={assignments ? assignments.filter(a => a.teacher_id === l.teacherId) : null}
+                materials={materials ? materials.filter(m => m.teacher_id === l.teacherId) : null}
+                onOpenMaterial={id => setParam('material', id)}
                 busy={busyId === l.teacherId}
                 onChat={() => void chat(l.teacherId)}
                 onOpen={setOpen}
@@ -170,6 +180,9 @@ export function TeachersWidget({ skillNodeId }: { skillNodeId: string }) {
           onClose={() => setOpen(null)}
           onChanged={reload}
         />
+      )}
+      {materialId && (
+        <MaterialReaderModal key={materialId} materialId={materialId} onClose={() => setParam('material', null)} />
       )}
     </>
   )

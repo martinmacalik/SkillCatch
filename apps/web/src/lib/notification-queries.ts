@@ -61,6 +61,16 @@ export type AppNotification =
       read_at: string | null
       created_at: string
     }
+  | MaterialNotification
+
+/** written by share_material in migration 20261129001 */
+export type MaterialNotification = {
+  id: string
+  type: 'material_shared'
+  data: { material_id: string; title: string; skill_node_id: string; skill_name: string; other_name: string }
+  read_at: string | null
+  created_at: string
+}
 
 export interface AssignmentNotificationData {
   assignment_id: string

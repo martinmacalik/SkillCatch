@@ -9,6 +9,7 @@ import { StatusBadge } from '../StatusBadge'
 import { LicenseSkillsPanel } from './LicenseSkillsPanel'
 import { LicenseStatusBanner } from './LicenseStatusBanner'
 import { ClassesSection } from './ClassesSection'
+import { MaterialsSection } from './MaterialsSection'
 import { StudentsSection } from './StudentsSection'
 
 interface TeacherDashboardProps {
@@ -81,7 +82,7 @@ export function TeacherDashboard({
         <LicenseSkillsPanel userId={userId} live={live} open={open} onEdit={onEdit} onChanged={onProofsChanged} />
         </div>
 
-        {/* ── right: requests + classes (materials library comes in phase 2) ── */}
+        {/* ── right: requests + classes + materials library ── */}
         <div className="flex min-w-0 flex-col gap-5">
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <Stat label="Students" value={live ? students.length : '–'} accent />
@@ -100,6 +101,7 @@ export function TeacherDashboard({
           />
 
           {live && <ClassesSection reloadKey={students.length} />}
+          {live && <MaterialsSection userId={userId} />}
         </div>
       </div>
     </div>

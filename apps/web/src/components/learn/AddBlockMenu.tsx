@@ -14,7 +14,8 @@ const BLOCK_OPTIONS: { type: BlockType; label: string; description: string; Icon
   { type: 'checklist',     label: 'Checklist',   description: 'Steps to complete',                          Icon: ListChecks },
 ]
 
-export function AddBlockMenu({ onAdd }: { onAdd: (type: BlockType) => void }) {
+// showRewards: XP / SkillCoins for adding Learn content; off for Teach materials (no rewards there)
+export function AddBlockMenu({ onAdd, showRewards = true }: { onAdd: (type: BlockType) => void; showRewards?: boolean }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -63,11 +64,13 @@ export function AddBlockMenu({ onAdd }: { onAdd: (type: BlockType) => void }) {
               <p className="text-sm font-medium text-black">{opt.label}</p>
               <p className="truncate text-xs text-gray-400">{opt.description}</p>
             </div>
-            <RewardBadges
-              xp={rewardRule('add_content').xp}
-              coins={BLOCK_INFO.find(b => b.type === opt.type)?.coins}
-              className="mt-1"
-            />
+            {showRewards && (
+              <RewardBadges
+                xp={rewardRule('add_content').xp}
+                coins={BLOCK_INFO.find(b => b.type === opt.type)?.coins}
+                className="mt-1"
+              />
+            )}
           </button>
         ))}
       </div>

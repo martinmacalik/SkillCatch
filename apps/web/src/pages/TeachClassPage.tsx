@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ClipboardList, Plus, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, ClipboardList, Plus, Users } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useTeacherStudents } from '@/hooks/useTeacherStudents'
 import {
@@ -15,8 +15,9 @@ import {
 import { StudentRow } from '@/components/teach/dashboard/StudentsSection'
 import { AssignmentDetailModal } from '@/components/teach/assignments/AssignmentDetailModal'
 import { AssignmentFormModal } from '@/components/teach/assignments/AssignmentFormModal'
+import { ClassMaterialsTab } from '@/components/teach/materials/ClassMaterialsTab'
 
-type Tab = 'assignments' | 'students'
+type Tab = 'assignments' | 'students' | 'materials'
 
 /**
  * One class = the teacher's active students in one skill.
@@ -25,7 +26,8 @@ type Tab = 'assignments' | 'students'
 export default function TeachClassPage() {
   const { skillId = '' } = useParams()
   const [params, setParams] = useSearchParams()
-  const tab: Tab = params.get('tab') === 'students' ? 'students' : 'assignments'
+  const tabParam = params.get('tab')
+  const tab: Tab = tabParam === 'students' || tabParam === 'materials' ? tabParam : 'assignments'
   const openId = params.get('assignment')
   const openStudent = params.get('student')
 
@@ -106,7 +108,7 @@ export default function TeachClassPage() {
       </header>
 
       <div className="flex gap-1 rounded-xl bg-white p-1 sm:w-fit">
-        {([['assignments', 'Assignments', ClipboardList], ['students', 'Students', Users]] as const).map(([t, label, Icon]) => (
+        {([['assignments', 'Assignments', ClipboardList], ['students', 'Students', Users], ['materials', 'Materials', BookOpen]] as const).map(([t, label, Icon]) => (
           <button
             key={t}
             onClick={() => setParam({ tab: t === 'assignments' ? null : t })}
@@ -171,6 +173,8 @@ export default function TeachClassPage() {
             </ul>
           )}
         </section>
+      ) : tab === 'materials' ? (
+        <ClassMaterialsTab skillNodeId={skillId} licensed={!!info?.licensed} />
       ) : (
         <section className="rounded-2xl bg-white p-5">
           <h2 className="mb-1 text-base font-semibold text-gray-900">Students</h2>

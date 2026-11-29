@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Check, Circle, CircleDot, GraduationCap, MessageCircle, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { formatDue, type MyAssignmentRow, type SubmissionState } from '@/lib/teach-assignments-queries'
+import { kindInfo, type MyMaterialRow } from '@/lib/teach-materials-queries'
 
 interface Props {
   teacherId: string
@@ -10,16 +11,19 @@ interface Props {
   pictureUrl: string | null
   /** this teacher's assignments for me (already filtered) */
   assignments: MyAssignmentRow[] | null
+  /** materials this teacher shared with me (already filtered) */
+  materials: MyMaterialRow[] | null
   busy: boolean
   onChat: () => void
   onOpen: (assignmentId: string) => void
+  onOpenMaterial: (materialId: string) => void
 }
 
 // returned first (needs you), then not started by due date, then waiting for review
 const ORDER: Partial<Record<SubmissionState, number>> = { returned: 0, not_started: 1, submitted: 2 }
 
 /** Student view: "your teacher" + your assignments from them. Never mentions other students. */
-export function YourTeacherCard({ teacherId, name, pictureUrl, assignments, busy, onChat, onOpen }: Props) {
+export function YourTeacherCard({ teacherId, name, pictureUrl, assignments, materials, busy, onChat, onOpen, onOpenMaterial }: Props) {
   const [showDone, setShowDone] = useState(false)
   const open = (assignments ?? [])
     .filter(a => a.state !== 'done')
@@ -72,6 +76,29 @@ export function YourTeacherCard({ teacherId, name, pictureUrl, assignments, busy
             </>
           )}
         </ul>
+      )}
+
+      {/* only shown once there's something: no empty heading for students without materials */}
+      {materials && materials.length > 0 && (
+        <>
+          <p className="mt-5 text-sm font-bold text-black">Materials</p>
+          <ul className="mt-2 flex flex-col">
+            {materials.map(m => {
+              const { Icon, label } = kindInfo(m.kind)
+              return (
+                <li key={m.id}>
+                  <button
+                    onClick={() => onOpenMaterial(m.id)}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-gray-50"
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-purple-600" aria-label={label} />
+                    <span className="min-w-0 flex-1 truncate text-sm text-gray-900">{m.title}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
     </div>
   )

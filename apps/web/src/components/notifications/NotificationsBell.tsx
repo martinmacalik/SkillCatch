@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, ClipboardList, MessageCircle, RotateCcw, UserPlus, XCircle } from 'lucide-react'
+import { BookOpen, CheckCircle2, ClipboardList, MessageCircle, RotateCcw, UserPlus, XCircle } from 'lucide-react'
 import { Bell } from 'reicon-react'
 import { useNavigate } from 'react-router-dom'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -108,7 +108,9 @@ function NotificationRow({
   const neutral = n.type === 'student_request'
   return (
     <div className={`flex gap-3 border-b border-gray-50 px-4 py-3 last:border-b-0 ${fresh ? 'bg-purple-50/60' : ''}`}>
-      {n.type === 'assignment_new' || n.type === 'assignment_submitted' ? (
+      {n.type === 'material_shared' ? (
+        <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
+      ) : n.type === 'assignment_new' || n.type === 'assignment_submitted' ? (
         <ClipboardList className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
       ) : n.type === 'assignment_comment' ? (
         <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
@@ -212,6 +214,19 @@ function NotificationBody({
           <span className="font-semibold">{n.data.teacher_name}</span> accepted you as a student of{' '}
           <span className="font-semibold">{n.data.skill_name}</span>.
         </p>
+      )
+    case 'material_shared':
+      return (
+        <>
+          <p className="text-sm text-gray-900">
+            <span className="font-semibold">{n.data.other_name}</span> shared a material:{' '}
+            <span className="font-semibold">{n.data.title}</span>
+          </p>
+          <p className="mt-0.5 text-xs text-gray-500">{n.data.skill_name}</p>
+          <button onClick={() => onGo(`/dashboard/learn/${n.data.skill_node_id}?material=${n.data.material_id}`)} className={actionLink}>
+            Open →
+          </button>
+        </>
       )
     case 'assignment_new':
     case 'assignment_submitted':

@@ -10,6 +10,8 @@ import { resizeToBlob } from './avatarUpload'
 export type Attachment =
   | { kind: 'file'; path: string; name: string; mime: string; size: number }
   | { kind: 'link'; url: string; title?: string }
+  /** from the teacher's library (migration 20261129001); title is a snapshot for the chip */
+  | { kind: 'material'; material_id: string; title: string }
 
 /** no row = not_started; left / removed = has work but is no longer an addressee (teacher view) */
 export type SubmissionState = 'not_started' | 'submitted' | 'returned' | 'done' | 'left' | 'removed'

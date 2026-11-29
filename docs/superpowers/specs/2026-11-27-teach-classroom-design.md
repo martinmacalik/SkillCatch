@@ -1,6 +1,6 @@
 # Teach jako „třída“: úkoly, odevzdání, knihovna materiálů
 
-Stav: schváleno, fáze 1 implementována · 2026-11-27
+Stav: schváleno, fáze 1 a 2 implementovány · 2026-11-29
 
 ## 1. Záměr a proč
 
@@ -302,3 +302,10 @@ Pravý sloupec `TeacherDashboard` se mění takto:
 - **`teacher_classes_overview`** ukazuje i skilly, ve kterých má učitel úkoly, i když v nich nemá licenci ani aktivní žáky. Starší práce tak zůstane dostupná z notifikací.
 - **`MaterialsSection`** se do fáze 2 na Teach nezobrazuje (soubor zůstal). Seznam žáků se přesunul na stránku třídy a `StudentsSection` ukazuje jen žádosti.
 - **Editace úkolu** předvybere jen aktivní žáky. Žák, který mezitím odešel, by ve formuláři nešel odškrtnout a RPC by uložení odmítlo.
+
+## 10. Odchylky při implementaci (fáze 2)
+
+- **Druh `file` vypadl.** Bloky neumí nahrát soubor, takže soubory zůstávají přílohou úkolu. Druhy jsou `lesson | video | exercise` a slouží jen jako štítek a ikona.
+- **Editor materiálu** je inline editor bloků z Learn (`EditableBlockRow` / `BlockEditor`). Udělal se jako samostatný projekt (návrh `2026-11-27-learn-block-editor-design.md`), protože Learn editor byl jen JSON.
+- **Zápisy materiálu jdou přímo přes RLS** (vlastník), sdílení přes RPC. Žák může materiál číst přes sdílení, nebo přes přílohu úkolu **stejného** učitele.
+- **Příloha `material` ukládá i `title`**, aby dlaždice ukázala název bez dalšího dotazu. Kvůli tomu migrace 20261129001 znovu vytváří `_teach_clean_attachments`.

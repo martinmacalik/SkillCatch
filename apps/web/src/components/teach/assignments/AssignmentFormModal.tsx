@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { BookOpen, Trash2 } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthProvider'
+import { fetchMyLibrary, type Material } from '@/lib/teach-materials-queries'
+import { MaterialPicker } from '@/components/teach/materials/MaterialPicker'
 import { cn } from '@/lib/cn'
 import { personName, type StudentOverview } from '@/lib/teacher-students-queries'
 import {
@@ -8,6 +11,7 @@ import {
   newAssignmentId,
   updateAssignment,
   uploadTeachFile,
+  TEACH_MAX_ATTACHMENTS,
   type Assignment,
   type Attachment,
   type Audience,
@@ -43,6 +47,17 @@ export function AssignmentFormModal({ skillNodeId, students, initial, onClose, o
   const [picked, setPicked] = useState<string[]>(initial?.student_ids ?? [])
   const [attachments, setAttachments] = useState<Attachment[]>(initial?.attachments ?? [])
   const [uploading, setUploading] = useState(false)
+  // the library while "Add from library" is open (null = closed)
+  const [library, setLibrary] = useState<Material[] | null>(null)
+  const { session } = useAuth()
+  const openPicker = async () => {
+    if (!session) return
+    try {
+      setLibrary(await fetchMyLibrary(session.user.id))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load your materials.')
+    }
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -109,7 +124,30 @@ export function AssignmentFormModal({ skillNodeId, students, initial, onClose, o
         </label>
 
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-gray-500">Materials</span>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-500">Materials</span>
+            {/* from the library: the material stays one source, edits show up here too */}
+            <div className="relative">
+              <button
+                type="button"
+                disabled={busy || attachments.length >= TEACH_MAX_ATTACHMENTS}
+                onClick={() => void openPicker()}
+                className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-purple-700 transition hover:bg-purple-50 disabled:opacity-40"
+              >
+                <BookOpen className="h-3.5 w-3.5" /> Add from library
+              </button>
+              {library && (
+                <MaterialPicker
+                  materials={library.filter(m => !attachments.some(a => a.kind === 'material' && a.material_id === m.id))}
+                  onPick={m => {
+                    setAttachments(a => [...a, { kind: 'material', material_id: m.id, title: m.title }])
+                    setLibrary(null)
+                  }}
+                  onClose={() => setLibrary(null)}
+                />
+              )}
+            </div>
+          </div>
           <AttachmentEditor
             items={attachments}
             onChange={setAttachments}

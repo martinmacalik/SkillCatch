@@ -29,20 +29,11 @@ import { LearningBlockRenderer } from '@/components/learn/LearningBlockRenderer'
 import { LearnRightPanel } from '@/components/learn/LearnRightPanel'
 import { AddBlockMenu } from '@/components/learn/AddBlockMenu'
 import { EditableBlockRow } from '@/components/learn/EditableBlockRow'
+import { BLOCK_TEMPLATES } from '@/components/learn/editors/templates'
 import { AddToLearnButton } from '@/components/learn/AddToLearnButton'
 import { EditInfoPanel } from '@/components/learn/EditInfoPanel'
 import { LevelUpPage } from '@/components/learn/LevelUpPage'
 import { ProgressPage } from '@/components/learn/ProgressPage'
-
-// empty on purpose: the editors show placeholders, nothing to delete before typing
-const BLOCK_TEMPLATES: Record<BlockType, Record<string, unknown>> = {
-  heading:       { level: 2, text: '' },
-  text:          { text: '' },
-  callout:       { tone: 'tip', text: '' },
-  resource_list: { items: [{ title: '', url: '', description: '' }] },
-  flashcards:    { cards: [{ front: '', back: '' }] },
-  checklist:     { items: [{ text: '', done: false }] },
-}
 
 interface PageData {
   node: SkillNode

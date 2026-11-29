@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, FileText, Link2, Music, X } from 'lucide-react'
+import { BookOpen, ExternalLink, FileText, Link2, Music, X } from 'lucide-react'
 import { hostOf, normalizeUrl, youtubeId } from '@/lib/links'
 import { signedTeachUrls, type Attachment } from '@/lib/teach-assignments-queries'
+import { MaterialReaderModal } from '@/components/teach/materials/MaterialReader'
 
 /**
  * Files come from a PRIVATE bucket → signed URLs (valid 1 h), fetched once per list.
@@ -54,6 +55,8 @@ export function AttachmentList({ items, onRemove }: { items: Attachment[]; onRem
 function Item({ a, url }: { a: Attachment; url?: string }) {
   const chip = 'flex items-center gap-2.5 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2 text-sm text-gray-700'
 
+  if (a.kind === 'material') return <MaterialChip id={a.material_id} title={a.title} className={chip} />
+
   if (a.kind === 'link') {
     // checked again at render: stored data must never become a javascript: href
     const safe = normalizeUrl(a.url)
@@ -98,6 +101,21 @@ function Item({ a, url }: { a: Attachment; url?: string }) {
       <span className="min-w-0 flex-1 truncate">{a.name}</span>
       <span className="shrink-0 text-xs text-gray-400">{formatSize(a.size)}</span>
     </a>
+  )
+}
+
+// a material from the teacher's library: opens the reader (handles "no longer available" itself)
+function MaterialChip({ id, title, className }: { id: string; title: string; className: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={`${className} w-full pr-8 text-left transition hover:bg-gray-100`}>
+        <BookOpen className="h-4 w-4 shrink-0 text-purple-500" />
+        <span className="min-w-0 flex-1 truncate">{title}</span>
+        <span className="shrink-0 text-xs text-gray-400">Material</span>
+      </button>
+      {open && <MaterialReaderModal materialId={id} onClose={() => setOpen(false)} />}
+    </>
   )
 }
 
