@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, ClipboardList, Plus, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, ClipboardList, Plus, Table2, Users } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useTeacherStudents } from '@/hooks/useTeacherStudents'
 import {
@@ -16,8 +16,10 @@ import { StudentRow } from '@/components/teach/dashboard/StudentsSection'
 import { AssignmentDetailModal } from '@/components/teach/assignments/AssignmentDetailModal'
 import { AssignmentFormModal } from '@/components/teach/assignments/AssignmentFormModal'
 import { ClassMaterialsTab } from '@/components/teach/materials/ClassMaterialsTab'
+import { ClassGradebook } from '@/components/teach/class/ClassGradebook'
 
-type Tab = 'assignments' | 'students' | 'materials'
+type Tab = 'assignments' | 'overview' | 'students' | 'materials'
+const OTHER_TABS: readonly string[] = ['overview', 'students', 'materials']
 
 /**
  * One class = the teacher's active students in one skill.
@@ -27,7 +29,7 @@ export default function TeachClassPage() {
   const { skillId = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const tabParam = params.get('tab')
-  const tab: Tab = tabParam === 'students' || tabParam === 'materials' ? tabParam : 'assignments'
+  const tab = (tabParam && OTHER_TABS.includes(tabParam) ? tabParam : 'assignments') as Tab
   const openId = params.get('assignment')
   const openStudent = params.get('student')
 
@@ -108,7 +110,12 @@ export default function TeachClassPage() {
       </header>
 
       <div className="flex gap-1 rounded-xl bg-white p-1 sm:w-fit">
-        {([['assignments', 'Assignments', ClipboardList], ['students', 'Students', Users], ['materials', 'Materials', BookOpen]] as const).map(([t, label, Icon]) => (
+        {([
+          ['assignments', 'Assignments', ClipboardList],
+          ['overview', 'Overview', Table2],
+          ['students', 'Students', Users],
+          ['materials', 'Materials', BookOpen],
+        ] as const).map(([t, label, Icon]) => (
           <button
             key={t}
             onClick={() => setParam({ tab: t === 'assignments' ? null : t })}
@@ -173,6 +180,14 @@ export default function TeachClassPage() {
             </ul>
           )}
         </section>
+      ) : tab === 'overview' ? (
+        <ClassGradebook
+          skillNodeId={skillId}
+          students={students}
+          assignments={rows}
+          version={version}
+          onOpen={(assignment, student) => setParam({ assignment, student })}
+        />
       ) : tab === 'materials' ? (
         <ClassMaterialsTab skillNodeId={skillId} licensed={!!info?.licensed} />
       ) : (

@@ -1,6 +1,6 @@
 # Teach jako „třída“: úkoly, odevzdání, knihovna materiálů
 
-Stav: schváleno, fáze 1 a 2 implementovány · 2026-11-29
+Stav: schváleno, fáze 1, 2 a 3 implementovány · 2026-11-30
 
 ## 1. Záměr a proč
 
@@ -309,3 +309,10 @@ Pravý sloupec `TeacherDashboard` se mění takto:
 - **Editor materiálu** je inline editor bloků z Learn (`EditableBlockRow` / `BlockEditor`). Udělal se jako samostatný projekt (návrh `2026-11-27-learn-block-editor-design.md`), protože Learn editor byl jen JSON.
 - **Zápisy materiálu jdou přímo přes RLS** (vlastník), sdílení přes RPC. Žák může materiál číst přes sdílení, nebo přes přílohu úkolu **stejného** učitele.
 - **Příloha `material` ukládá i `title`**, aby dlaždice ukázala název bez dalšího dotazu. Kvůli tomu migrace 20261129001 znovu vytváří `_teach_clean_attachments`.
+
+## 11. Odchylky při implementaci (fáze 3)
+
+- **XP = 25** za úkol ve stavu „done“ (odpovídá zhruba 25minutové session ve stopkách). Platí se v `review_submission`. Stav „done“ je konečný a `award_xp` přeskočí opakovanou referenci, takže se vyplatí právě jednou. Notifikace `assignment_reviewed` nese `xp`, takže žák uvidí „+25 XP“.
+- **Připomínka** jde i žákovi, kterému byl úkol **vrácen** (`returned`), nejen tomu, kdo nic neodevzdal. Obojí znamená, že od něj učitel ještě čeká práci.
+- **„Jednou za úkol“** se hlídá tabulkou `teach_due_reminders` s klíčem (úkol, žák, `due_at`). Když učitel termín posune, žák dostane připomínku k novému termínu znovu.
+- **Přehledová tabulka** je čtvrtá záložka **Overview** na stránce třídy (RPC `class_gradebook`). Ukazuje jen současné žáky (bez „Left“ a „Removed“). Úkoly jdou ve sloupcích chronologicky, nejstarší vlevo. Prázdná buňka znamená, že žák není adresátem úkolu.
