@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, CheckCircle2, ClipboardList, MessageCircle, RotateCcw, UserPlus, XCircle } from 'lucide-react'
+import { BookOpen, CheckCircle2, ClipboardList, Clock, MessageCircle, RotateCcw, UserPlus, XCircle } from 'lucide-react'
+import { formatDue } from '@/lib/teach-assignments-queries'
 import { Bell } from 'reicon-react'
 import { useNavigate } from 'react-router-dom'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -112,6 +113,8 @@ function NotificationRow({
         <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
       ) : n.type === 'assignment_new' || n.type === 'assignment_submitted' ? (
         <ClipboardList className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
+      ) : n.type === 'assignment_due_soon' ? (
+        <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
       ) : n.type === 'assignment_comment' ? (
         <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
       ) : n.type === 'assignment_reviewed' && n.data.decision === 'returned' ? (
@@ -231,7 +234,8 @@ function NotificationBody({
     case 'assignment_new':
     case 'assignment_submitted':
     case 'assignment_reviewed':
-    case 'assignment_comment': {
+    case 'assignment_comment':
+    case 'assignment_due_soon': {
       const d = n.data
       // where the student vs. the teacher works on it
       const studentLink = `/dashboard/learn/${d.skill_node_id}?assignment=${d.assignment_id}`
@@ -246,10 +250,15 @@ function NotificationBody({
               <><span className="font-semibold">{d.other_name}</span> submitted <span className="font-semibold">{d.title}</span></>
             ) : n.type === 'assignment_reviewed' ? (
               d.decision === 'done' ? (
-                <><span className="font-semibold">{d.title}</span> was marked done.</>
+                <>
+                  <span className="font-semibold">{d.title}</span> was marked done.
+                  {d.xp ? <span className="font-semibold text-purple-700"> +{d.xp} XP</span> : null}
+                </>
               ) : (
                 <><span className="font-semibold">{d.title}</span> was returned. Take a look at the feedback.</>
               )
+            ) : n.type === 'assignment_due_soon' ? (
+              <><span className="font-semibold">{d.title}</span> is due {d.due_at ? formatDue(d.due_at) : 'soon'}. Don’t forget to hand it in.</>
             ) : (
               <><span className="font-semibold">{d.other_name}</span> commented on <span className="font-semibold">{d.title}</span></>
             )}

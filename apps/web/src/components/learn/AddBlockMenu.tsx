@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Plus, Heading, Type, Lightbulb, ListChecks, Layers, Link2 } from 'lucide-react'
 import type { BlockType } from '@/lib/learn-queries'
 import { rewardRule } from '@/lib/rewards'
@@ -14,16 +15,51 @@ const BLOCK_OPTIONS: { type: BlockType; label: string; description: string; Icon
   { type: 'checklist',     label: 'Checklist',   description: 'Steps to complete',                          Icon: ListChecks },
 ]
 
+const MENU_WIDTH = 320   // w-80
+const MENU_HEIGHT = 360  // 6 options + padding, used to decide up vs. down
+const GAP = 8            // space between the button and the menu
+const EDGE = 8           // keep this far from the window edges
+
+type MenuPos = { left: number; top?: number; bottom?: number; maxHeight: number; up: boolean }
+
 // showRewards: XP / SkillCoins for adding Learn content; off for Teach materials (no rewards there)
 export function AddBlockMenu({ onAdd, showRewards = true }: { onAdd: (type: BlockType) => void; showRewards?: boolean }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<MenuPos | null>(null)
 
-  // Click outside closes the menu.
+  // The menu lives in a portal with position: fixed, so a scrolling parent (the Teach
+  // material modal) can't clip it. Placed below the button, or above when there's more
+  // room there; re-placed on scroll / resize while open.
+  useLayoutEffect(() => {
+    if (!open) return
+    const place = () => {
+      const btn = ref.current?.getBoundingClientRect()
+      if (!btn) return
+      const below = window.innerHeight - btn.bottom - GAP
+      const above = btn.top - GAP
+      const up = below < MENU_HEIGHT && above > below
+      const left = Math.min(Math.max(btn.left + btn.width / 2 - MENU_WIDTH / 2, EDGE), window.innerWidth - MENU_WIDTH - EDGE)
+      setPos(up
+        ? { left, bottom: window.innerHeight - btn.top + GAP, maxHeight: above - EDGE, up }
+        : { left, top: btn.bottom + GAP, maxHeight: below - EDGE, up })
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true) // capture: any scrolling parent
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open])
+
+  // Click outside (the button or the portalled menu) closes it.
   useEffect(() => {
     if (!open) return
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      const t = e.target as Node
+      if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
@@ -43,12 +79,13 @@ export function AddBlockMenu({ onAdd, showRewards = true }: { onAdd: (type: Bloc
         <span className="text-sm font-medium">Add block</span>
       </button>
 
-      {/* Dropdown — fades + scales up from button center. */}
+      {/* Dropdown — fades + scales from the side of the button it opens on. */}
+      {open && pos && createPortal(
       <div
-        className={`absolute left-1/2 top-full z-30 mt-2 w-80 -translate-x-1/2 origin-top rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl transition-all duration-150 ${
-          open
-            ? 'pointer-events-auto scale-100 opacity-100'
-            : 'pointer-events-none scale-95 opacity-0'
+        ref={menuRef}
+        style={{ left: pos.left, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight, width: MENU_WIDTH }}
+        className={`fixed z-70 animate-in fade-in zoom-in-95 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl duration-150 ${
+          pos.up ? 'origin-bottom' : 'origin-top'
         }`}
       >
         {BLOCK_OPTIONS.map(opt => (
@@ -73,7 +110,9 @@ export function AddBlockMenu({ onAdd, showRewards = true }: { onAdd: (type: Bloc
             )}
           </button>
         ))}
-      </div>
+      </div>,
+      document.body,
+      )}
     </div>
   )
 }

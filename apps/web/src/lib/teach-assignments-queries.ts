@@ -137,6 +137,22 @@ export async function fetchAssignmentProgress(id: string): Promise<ProgressRow[]
   return (data ?? []) as ProgressRow[]
 }
 
+/** one cell of the class overview (migration 20261130001); no cell = not an addressee */
+export interface GradebookCell {
+  assignment_id: string
+  student_id: string
+  state: 'not_started' | 'submitted' | 'returned' | 'done'
+  submission_id: string | null
+  late: boolean
+}
+
+/** keyed `${assignment_id}:${student_id}` */
+export async function fetchClassGradebook(skillNodeId: string): Promise<Map<string, GradebookCell>> {
+  const { data, error } = await supabase.rpc('class_gradebook', { p_skill_node_id: skillNodeId })
+  if (error) fail(error)
+  return new Map(((data ?? []) as GradebookCell[]).map(c => [`${c.assignment_id}:${c.student_id}`, c]))
+}
+
 export interface StudentSummary { student_id: string; open: number; returned: number; to_review: number }
 
 export async function fetchClassStudentsSummary(skillNodeId: string): Promise<Map<string, StudentSummary>> {

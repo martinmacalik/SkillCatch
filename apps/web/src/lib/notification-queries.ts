@@ -56,7 +56,8 @@ export type AppNotification =
   | {
       id: string
       /** written by the Teach RPCs in migration 20261127001 */
-      type: 'assignment_new' | 'assignment_submitted' | 'assignment_reviewed' | 'assignment_comment'
+      /** assignment_due_soon: hourly pg_cron job, migration 20261130001 */
+      type: 'assignment_new' | 'assignment_submitted' | 'assignment_reviewed' | 'assignment_comment' | 'assignment_due_soon'
       data: AssignmentNotificationData
       read_at: string | null
       created_at: string
@@ -80,6 +81,10 @@ export interface AssignmentNotificationData {
   /** the other side: the teacher for a student, the student for a teacher */
   other_name: string
   decision?: 'done' | 'returned'
+  /** assignment_reviewed + done: XP the student got for it */
+  xp?: number
+  /** assignment_due_soon */
+  due_at?: string
   to_role?: 'student' | 'teacher'
   student_id?: string
 }
