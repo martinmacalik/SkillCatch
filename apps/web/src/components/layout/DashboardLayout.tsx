@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { BottomNav } from './BottomNav'
+import { OnboardingTour } from '@/components/onboarding/OnboardingTour'
 
 export function DashboardLayout() {
   return (
@@ -22,12 +23,13 @@ export function DashboardLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden sm:gap-4">
         <TopBar />
-        <main className="dashboard-main flex flex-1 flex-col overflow-hidden overflow-y-auto rounded-2xl bg-gray-100 p-3 pb-24 sm:p-5 sm:pb-28 2xl:p-7 2xl:pb-7">
+        <main data-tour="main" className="dashboard-main flex flex-1 flex-col overflow-hidden overflow-y-auto rounded-2xl bg-gray-100 p-3 pb-24 sm:p-5 sm:pb-28 2xl:p-7 2xl:pb-7">
           <Outlet />
         </main>
       </div>
 
       <BottomNav />
+      <OnboardingTour />
     </div>
   )
 }

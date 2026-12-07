@@ -60,10 +60,9 @@ export function TopBar() {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between rounded-2xl bg-gray-100 px-4 sm:h-16 sm:px-6 2xl:h-21">
       {/* Search everything (⌘K) — the field from sm+, a full-screen search on mobile */}
-      <GlobalSearch
-        className="hidden w-full max-w-xs sm:block sm:max-w-sm lg:max-w-md"
-        onRequestOverlay={() => setSearchOverlay(true)}
-      />
+      <div data-tour="search" className="hidden w-full max-w-xs sm:block sm:max-w-sm lg:max-w-md">
+        <GlobalSearch className="w-full" onRequestOverlay={() => setSearchOverlay(true)} />
+      </div>
 
       {/* Mobile: page title + search icon */}
       <div className="flex items-center gap-1 sm:hidden">
@@ -71,6 +70,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setSearchOverlay(true)}
+          data-tour="search"
           aria-label="Search"
           className="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-200"
         >
@@ -84,6 +84,7 @@ export function TopBar() {
         {/* SkillCoins + XP → Rewards page */}
         <button
           onClick={() => navigate('/dashboard/rewards')}
+          data-tour="rewards"
           className="hidden h-11 shrink-0 items-center gap-3 rounded-full bg-gray-200 pl-2.5 pr-4 transition hover:bg-gray-300 sm:flex"
           title="Rewards"
         >
@@ -99,7 +100,9 @@ export function TopBar() {
         </button>
 
         {/* Notifications — also on mobile, unlike Settings */}
-        <NotificationsBell />
+        <div data-tour="notifications">
+          <NotificationsBell />
+        </div>
 
         {/* Settings */}
         <button
@@ -113,6 +116,7 @@ export function TopBar() {
         {/* Avatar — navigates to profile builder */}
         <button
           onClick={() => navigate('/dashboard/profile-builder')}
+          data-tour="profile"
           className="group relative h-9 w-9 shrink-0 overflow-hidden rounded-full sm:h-11 sm:w-11"
           title="Edit profile"
         >

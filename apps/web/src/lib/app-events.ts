@@ -2,8 +2,9 @@
 //   profile:refresh → TopBar reloads XP / coins / avatar / name
 //   timer:stopped   → heatmaps reload their data
 //   timer:started   → Time Tracker card shows a session started elsewhere (global search)
+//   tour:start      → replay the onboarding tour (Help page)
 
-type AppEvent = 'profile:refresh' | 'timer:stopped' | 'timer:started'
+type AppEvent = 'profile:refresh' | 'timer:stopped' | 'timer:started' | 'tour:start'
 
 export function emitAppEvent(name: AppEvent) {
   window.dispatchEvent(new Event(name))

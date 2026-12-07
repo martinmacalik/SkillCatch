@@ -11,13 +11,14 @@ import {
 } from 'reicon-react'
 import { supabase } from '@/lib/supabaseClient'
 
-const navItems: { icon: IconComponent; to: string; end?: boolean }[] = [
-  { icon: Home,     to: '/dashboard',          end: true },
-  { icon: Message,  to: '/dashboard/chats' },
-  { icon: Puzzle,   to: '/dashboard/skills' },
-  { icon: BookOpen, to: '/dashboard/learn' },
-  { icon: Compass,  to: '/dashboard/discover' },
-  { icon: GraduationCap, to: '/dashboard/teach' },
+// tour = same data-tour names as the Sidebar → the onboarding finds whichever nav is visible
+const navItems: { icon: IconComponent; to: string; tour: string; end?: boolean }[] = [
+  { icon: Home,     to: '/dashboard',          tour: 'nav-overview', end: true },
+  { icon: Message,  to: '/dashboard/chats',    tour: 'nav-chats' },
+  { icon: Puzzle,   to: '/dashboard/skills',   tour: 'nav-skills' },
+  { icon: BookOpen, to: '/dashboard/learn',    tour: 'nav-learn' },
+  { icon: Compass,  to: '/dashboard/discover', tour: 'nav-discover' },
+  { icon: GraduationCap, to: '/dashboard/teach', tour: 'nav-teach' },
 ]
 
 export function BottomNav() {
@@ -32,7 +33,7 @@ export function BottomNav() {
     <nav className="2xl:hidden fixed bottom-5 left-1/2 z-50 -translate-x-1/2">
       <div className="flex items-center gap-0.5 rounded-2xl bg-white px-2 py-2 shadow-[0_8px_32px_rgba(0,0,0,0.14)]">
         {navItems.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end}>
+          <NavLink key={item.to} to={item.to} end={item.end} data-tour={item.tour}>
             {({ isActive }) => (
               <div
                 className={`rounded-xl p-3 transition-colors ${

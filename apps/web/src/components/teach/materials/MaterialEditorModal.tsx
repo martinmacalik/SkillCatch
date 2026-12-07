@@ -17,6 +17,7 @@ import { AddBlockMenu } from '@/components/learn/AddBlockMenu'
 import { EditableBlockRow } from '@/components/learn/EditableBlockRow'
 import { BLOCK_TEMPLATES } from '@/components/learn/editors/templates'
 import { Modal } from '@/components/teach/assignments/Modal'
+import { FilePreview } from './FilePreview'
 
 interface Props {
   material: Material
@@ -44,6 +45,7 @@ export function MaterialEditorModal({ material, classes, onClose, onChanged, onD
   const [error, setError] = useState<string | null>(null)
   const queue = useRef<Promise<void>>(Promise.resolve())
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
+  const isFile = material.kind === 'file'
 
   const save = (patch: Partial<Pick<Material, 'title' | 'kind' | 'skill_node_id' | 'blocks'>>) => {
     const next = { ...latest.current, ...patch, updated_at: new Date().toISOString() }
@@ -92,7 +94,7 @@ export function MaterialEditorModal({ material, classes, onClose, onChanged, onD
     if (!confirm('Delete this material? Students lose access, and assignments that attach it show it as unavailable.')) return
     try {
       await queue.current
-      await deleteMaterial(material.id)
+      await deleteMaterial(material.id, material.file_path)
       onDeleted()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete.')
@@ -118,10 +120,10 @@ export function MaterialEditorModal({ material, classes, onClose, onChanged, onD
         />
       }
     >
-      <div className="flex flex-col gap-4 px-5 py-4 pl-12">
+      <div className={cn('flex flex-col gap-4 px-5 py-4', !isFile && 'pl-12')}>
         {/* kind + skill tag */}
         <div className="flex flex-wrap items-center gap-2">
-          {MATERIAL_KINDS.map(k => (
+          {!isFile && MATERIAL_KINDS.map(k => (
             <button
               key={k.kind}
               type="button"
@@ -145,26 +147,32 @@ export function MaterialEditorModal({ material, classes, onClose, onChanged, onD
           </select>
         </div>
 
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <SortableContext items={m.blocks.map(b => b.id)} strategy={verticalListSortingStrategy}>
-            <div className="flex flex-col gap-1">
-              {m.blocks.map((b, i) => (
-                <EditableBlockRow
-                  key={b.id}
-                  block={{ ...b, page_id: '', sort_order: i }}
-                  autoFocus={b.id === autoFocusId}
-                  onChange={content => setBlocks(list => list.map(x => (x.id === b.id ? { ...x, content } : x)))}
-                  onDelete={() => setBlocks(list => list.filter(x => x.id !== b.id))}
-                />
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
-
-        {m.blocks.length < MAX_MATERIAL_BLOCKS ? (
-          <AddBlockMenu onAdd={addBlock} showRewards={false} />
+        {isFile ? (
+          <FilePreview m={m} />
         ) : (
-          <p className="text-center text-xs text-gray-400">A material can have up to {MAX_MATERIAL_BLOCKS} blocks.</p>
+          <>
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+              <SortableContext items={m.blocks.map(b => b.id)} strategy={verticalListSortingStrategy}>
+                <div className="flex flex-col gap-1">
+                  {m.blocks.map((b, i) => (
+                    <EditableBlockRow
+                      key={b.id}
+                      block={{ ...b, page_id: '', sort_order: i }}
+                      autoFocus={b.id === autoFocusId}
+                      onChange={content => setBlocks(list => list.map(x => (x.id === b.id ? { ...x, content } : x)))}
+                      onDelete={() => setBlocks(list => list.filter(x => x.id !== b.id))}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+
+            {m.blocks.length < MAX_MATERIAL_BLOCKS ? (
+              <AddBlockMenu onAdd={addBlock} showRewards={false} />
+            ) : (
+              <p className="text-center text-xs text-gray-400">A material can have up to {MAX_MATERIAL_BLOCKS} blocks.</p>
+            )}
+          </>
         )}
 
         {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthProvider'
 import { useSearchFocus } from '../hooks/useSearchFocus'
+import { emitAppEvent } from '../lib/app-events'
 
 /* ─── Contact / Support form ────────────────────────────────────────── */
 
@@ -178,9 +179,18 @@ export default function HelpPage() {
   return (
     <div className="flex flex-col gap-5">
       {/* Page header */}
-      <div className="shrink-0">
-        <h1 className="text-3xl font-bold text-gray-900">Help</h1>
-        <p className="mt-1.5 text-base text-gray-500">Get support, learn about the app, or suggest improvements to the skill structure.</p>
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Help</h1>
+          <p className="mt-1.5 text-base text-gray-500">Get support, learn about the app, or suggest improvements to the skill structure.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => emitAppEvent('tour:start')}
+          className="rounded-xl bg-purple-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-purple-800"
+        >
+          Replay app tour
+        </button>
       </div>
 
       {/* ── Row 1: Support form (full width) ── */}

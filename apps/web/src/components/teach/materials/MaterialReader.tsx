@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { LearningBlockRenderer } from '@/components/learn/LearningBlockRenderer'
-import { fetchMaterial, kindInfo, type Material, type MaterialBlock } from '@/lib/teach-materials-queries'
+import { fetchMaterial, materialIcon, type Material, type MaterialBlock } from '@/lib/teach-materials-queries'
 import { Modal } from '@/components/teach/assignments/Modal'
+import { FilePreview } from './FilePreview'
 
 /** Renders a material's blocks with the same components as a Learn page. */
 export function MaterialBlocks({ blocks }: { blocks: MaterialBlock[] }) {
@@ -39,13 +40,14 @@ export function MaterialReaderModal({ materialId, subtitle, onClose }: { materia
     )
   }
 
-  const info = m ? kindInfo(m.kind) : null
+  const info = m ? materialIcon(m) : null
   return (
     <Modal
+      wide={m?.kind === 'file'}
       onClose={onClose}
       title={
         <span className="flex items-center gap-2">
-          {info && <info.Icon className="h-4 w-4 shrink-0 text-purple-600" />}
+          {info && <info.Icon className={`h-4 w-4 shrink-0 ${info.color.split(' ')[0]}`} />}
           <span className="truncate">{m?.title ?? 'Loading…'}</span>
         </span>
       }
@@ -53,7 +55,7 @@ export function MaterialReaderModal({ materialId, subtitle, onClose }: { materia
       {m && (
         <div className="px-5 py-4">
           {subtitle && <p className="mb-2 text-xs text-gray-500">{subtitle}</p>}
-          <MaterialBlocks blocks={m.blocks} />
+          {m.kind === 'file' ? <FilePreview m={m} /> : <MaterialBlocks blocks={m.blocks} />}
         </div>
       )}
     </Modal>

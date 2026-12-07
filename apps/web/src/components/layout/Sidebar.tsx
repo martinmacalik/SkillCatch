@@ -114,6 +114,7 @@ export function Sidebar() {
               <NavLink
                 to={item.to}
                 end={item.to === '/dashboard'}
+                data-tour={`nav-${item.label.toLowerCase()}`}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium transition-colors',
