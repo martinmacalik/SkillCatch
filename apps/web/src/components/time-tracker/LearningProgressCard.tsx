@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEve
 import { ChevronLeft, ChevronRight, Info } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthProvider'
 import { onAppEvent } from '@/lib/app-events'
+import { useTodayActivity } from '@/hooks/useActivityTracker'
 import {
   formatMinutes,
   getTrackableSkills,
@@ -14,7 +15,9 @@ import {
 import { SkillFilterCombobox } from './SkillFilterCombobox'
 
 // Learning Progress: one bar per day of a week (Mon–Sun), each compared with your usual
-// for that weekday; ‹ › browse earlier weeks. Data = timer_heatmap (last 365 days).
+// for that weekday; ‹ › browse earlier weeks. Data = timer_heatmap (last 365 days), which
+// reads the automatic activity tracking. Today's bar is topped up live from useTodayActivity,
+// so it grows while you're in the app instead of waiting for the next 30 s flush.
 // Pass skillNodeId to lock it to one skill (e.g. on a skill detail), otherwise a filter is shown.
 
 interface Props {
@@ -25,6 +28,7 @@ interface Props {
 
 const MAX_WEEKS_BACK = 51 // data covers 365 days
 const USUAL_WEEKS = 8 // "usual" = average of the last 8 same weekdays with activity
+const SCALE_MIN = 60 // the bar scale is at least 1 hour, so 7 minutes isn't a full bar
 const DAY_MS = 86_400_000
 const WEEK_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -66,6 +70,17 @@ export function LearningProgressCard({ skillNodeId, title = 'Learning Progress',
   const infoRef = useRef<HTMLDivElement>(null)
 
   const effectiveSkill = skillNodeId ?? (filter || null)
+  const live = useTodayActivity()
+  const liveSeconds = !live.loaded ? 0 : effectiveSkill ? (live.skills[effectiveSkill] ?? 0) : live.appSeconds
+  const liveMinutes = Math.round(liveSeconds / 60)
+
+  // server data + today's live total (whichever is higher: the server may lag by one flush)
+  const merged = useMemo(() => {
+    if (!liveMinutes || liveMinutes <= (data.get(live.day) ?? 0)) return data
+    const next = new Map(data)
+    next.set(live.day, liveMinutes)
+    return next
+  }, [data, live.day, liveMinutes])
 
   // skills for the filter (only when not locked to one skill)
   useEffect(() => {
@@ -117,12 +132,12 @@ export function LearningProgressCard({ skillNodeId, title = 'Learning Progress',
     for (let i = 0; i < 7; i++) {
       const ms = mondayMs + i * DAY_MS
       const day = toIso(ms)
-      const minutes = data.get(day) ?? 0
+      const minutes = merged.get(day) ?? 0
 
       // average of the same weekday in the previous weeks, only days with activity
       const past: number[] = []
       for (let k = 1; k <= USUAL_WEEKS; k++) {
-        const m = data.get(toIso(ms - k * 7 * DAY_MS)) ?? 0
+        const m = merged.get(toIso(ms - k * 7 * DAY_MS)) ?? 0
         if (m > 0) past.push(m)
       }
       const usual = past.length ? Math.round(past.reduce((a, b) => a + b, 0) / past.length) : 0
@@ -132,9 +147,9 @@ export function LearningProgressCard({ skillNodeId, title = 'Learning Progress',
       days.push({ day, minutes, usual, kind, future: ms > todayMs, isToday: ms === todayMs })
     }
 
-    // bar height relative to the tallest value shown this week
+    // bar height relative to the tallest value shown this week, but at least SCALE_MIN
     const shown = (d: { minutes: number; usual: number }) => (d.minutes > 0 ? d.minutes : d.usual)
-    const max = Math.max(1, ...days.map(shown))
+    const max = Math.max(SCALE_MIN, ...days.map(shown))
 
     const label = weekOffset === 0
       ? 'This week'
@@ -149,15 +164,15 @@ export function LearningProgressCard({ skillNodeId, title = 'Learning Progress',
       usualTotal: days.reduce((a, d) => a + d.usual, 0),
       label,
     }
-  }, [data, weekOffset, todayMs, currentMondayMs])
+  }, [merged, weekOffset, todayMs, currentMondayMs])
 
   function showTooltip(d: WeekDay, el: HTMLElement) {
     const rect = el.getBoundingClientRect()
     setHover({ day: d.day, minutes: d.minutes, usual: d.usual, future: d.future, x: rect.left + rect.width / 2, y: rect.top })
-    // lazy per-day breakdown, fetched once
-    if (d.minutes > 0 && !requested.current.has(d.day)) {
+    // lazy per-day breakdown, fetched once (today on every hover: it's still growing)
+    if (d.minutes > 0 && (d.isToday || !requested.current.has(d.day))) {
       requested.current.add(d.day)
-      setBreakdown(b => ({ ...b, [d.day]: 'loading' }))
+      setBreakdown(b => (Array.isArray(b[d.day]) ? b : { ...b, [d.day]: 'loading' }))
       timerDayBreakdown(d.day)
         .then(rows => setBreakdown(b => ({ ...b, [d.day]: rows })))
         .catch(() => {
@@ -168,6 +183,10 @@ export function LearningProgressCard({ skillNodeId, title = 'Learning Progress',
   }
 
   const hoverRows = hover ? breakdown[hover.day] : undefined
+  // all-skills view: app time that wasn't on any skill's learn page
+  const elsewhere = hover && !effectiveSkill && Array.isArray(hoverRows)
+    ? hover.minutes - hoverRows.reduce((a, r) => a + r.minutes, 0)
+    : 0
 
   return (
     <div className={`flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-6 ${className}`}>
@@ -214,7 +233,6 @@ export function LearningProgressCard({ skillNodeId, title = 'Learning Progress',
       {/* 7 bars */}
       <div
         className={`grid min-h-36 flex-1 grid-cols-7 gap-2 transition-opacity sm:gap-4 ${loading ? 'opacity-50' : ''}`}
-        onMouseLeave={() => setHover(null)}
       >
         {week.days.map((d, i) => (
           <div key={d.day} className="flex min-h-0 flex-col items-center gap-2">
@@ -225,6 +243,7 @@ export function LearningProgressCard({ skillNodeId, title = 'Learning Progress',
                 onMouseEnter={(e: ReactMouseEvent<HTMLElement>) => showTooltip(d, e.currentTarget)}
                 onFocus={(e: FocusEvent<HTMLElement>) => showTooltip(d, e.currentTarget)}
                 onClick={(e: ReactMouseEvent<HTMLElement>) => showTooltip(d, e.currentTarget)}
+                onMouseLeave={() => setHover(null)}
                 onBlur={() => setHover(null)}
                 className={`absolute bottom-0 left-1/2 min-h-7 w-full max-w-14 -translate-x-1/2 rounded-full outline-none transition-[height] ${BAR_CLASSES[d.kind]} ${
                   d.isToday ? 'ring-2 ring-purple-900 ring-offset-2' : 'hover:ring-2 hover:ring-purple-900/30 focus-visible:ring-2 focus-visible:ring-purple-900/30'
@@ -253,12 +272,20 @@ export function LearningProgressCard({ skillNodeId, title = 'Learning Progress',
               {hoverRows === 'loading' || hoverRows === undefined ? (
                 <span className="text-white/50">Loading…</span>
               ) : (
-                hoverRows.map(r => (
-                  <span key={r.skill_node_id} className={`flex justify-between gap-3 ${effectiveSkill && r.skill_node_id !== effectiveSkill ? 'text-white/40' : ''}`}>
-                    <span className="truncate">{r.skill_name}</span>
-                    <span className="shrink-0 tabular-nums">{formatMinutes(r.minutes)}</span>
-                  </span>
-                ))
+                <>
+                  {hoverRows.map(r => (
+                    <span key={r.skill_node_id} className={`flex justify-between gap-3 ${effectiveSkill && r.skill_node_id !== effectiveSkill ? 'text-white/40' : ''}`}>
+                      <span className="truncate">{r.skill_name}</span>
+                      <span className="shrink-0 tabular-nums">{formatMinutes(r.minutes)}</span>
+                    </span>
+                  ))}
+                  {elsewhere > 0 && (
+                    <span className="flex justify-between gap-3 text-white/50">
+                      <span className="truncate">Elsewhere in the app</span>
+                      <span className="shrink-0 tabular-nums">{formatMinutes(elsewhere)}</span>
+                    </span>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -316,7 +343,7 @@ function Legend() {
         </LegendRow>
       </ul>
       <p className="mt-3 border-t border-gray-100 pt-2 text-[11px] text-gray-400">
-        Bar height = minutes. “Usual” is your average for that weekday over the last {USUAL_WEEKS} weeks, counting only days you tracked. Use ‹ › to look at earlier weeks.
+        Bar height = minutes (a full bar is the week’s longest day, at least 1 hour). “Usual” is your average for that weekday over the last {USUAL_WEEKS} weeks, counting only days you tracked. Use ‹ › to look at earlier weeks.
       </p>
     </>
   )

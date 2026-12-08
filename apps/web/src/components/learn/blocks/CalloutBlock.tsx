@@ -1,27 +1,19 @@
 import { asText } from '../content'
-import { Lightbulb, AlertTriangle, Info } from 'lucide-react'
-
-const TONE_CONFIG: Record<string, {
-  Icon: typeof Lightbulb
-  iconClass: string
-  textClass: string
-}> = {
-  tip:     { Icon: Lightbulb,     iconClass: 'text-amber-300',  textClass: 'text-amber-200'  },
-  warning: { Icon: AlertTriangle, iconClass: 'text-orange-300', textClass: 'text-orange-200' },
-  note:    { Icon: Info,          iconClass: 'text-gray-400',   textClass: 'text-gray-300'   },
-}
+import { calloutTone } from './calloutTones'
 
 export function CalloutBlock({ content }: { content: Record<string, unknown> }) {
-  const tone = (content.tone as string) ?? 'note'
-  const { Icon, iconClass, textClass } = TONE_CONFIG[tone] ?? TONE_CONFIG.note
+  const t = calloutTone(content.tone)
   const text = asText(content.text)
   if (!text.trim()) return null
 
   return (
-    <div className="w-fit rounded-full bg-gray-800 px-5 py-2.5">
-      <div className="flex items-center gap-2.5">
-        <Icon className={`h-3.5 w-3.5 shrink-0 ${iconClass}`} />
-        <p className={`text-sm leading-relaxed ${textClass}`}>{text}</p>
+    <div className={`flex gap-3 rounded-2xl border px-4 py-3.5 ${t.box}`}>
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${t.badge}`}>
+        <t.Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 pt-0.5">
+        <p className={`text-xs font-bold uppercase tracking-wide ${t.title}`}>{t.label}</p>
+        <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-gray-800">{text}</p>
       </div>
     </div>
   )

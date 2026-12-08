@@ -17,13 +17,16 @@ type Slide = {
  * the whole app (bar = progress to the 10-minute streak goal), then one slide
  * per skill learned today (bar = its share of today's app time). Up/down arrows
  * switch slides, like an iPhone widget stack.
+ *
+ * With `skillId` (Learn page) it shows just that skill's slide: today's time on
+ * the skill, counting live while the page is open.
  */
-export function LearningTracker() {
+export function LearningTracker({ skillId }: { skillId?: string } = {}) {
   const today = useTodayActivity()
   const [index, setIndex] = useState(0)
   const [names, setNames] = useState<Record<string, string>>({})
 
-  const skillIds = Object.keys(today.skills)
+  const skillIds = skillId ? [skillId] : Object.keys(today.skills)
   const missingKey = skillIds.filter(id => !names[id]).sort().join(',')
 
   // Names for skills that appeared today (a new one appears after opening its learn page)
@@ -43,29 +46,40 @@ export function LearningTracker() {
       })
   }, [missingKey])
 
-  const slides: Slide[] = [
-    {
-      key: 'app',
-      title: 'Learning Tracker',
-      seconds: today.appSeconds,
-      progress: Math.min(today.appSeconds / STREAK_GOAL_SECONDS, 1),
-    },
-    ...skillIds
-      .sort((a, b) => today.skills[b] - today.skills[a])
-      .map(id => ({
-        key: id,
-        title: names[id] ?? '…',
-        seconds: today.skills[id],
-        progress: today.appSeconds ? Math.min(today.skills[id] / today.appSeconds, 1) : 0,
-      })),
-  ]
+  const skillSlides: Slide[] = skillIds
+    .map(id => ({ id, seconds: today.skills[id] ?? 0 }))
+    .sort((a, b) => b.seconds - a.seconds)
+    .map(({ id, seconds }) => ({
+      key: id,
+      title: names[id] ?? '…',
+      seconds,
+      progress: today.appSeconds ? Math.min(seconds / today.appSeconds, 1) : 0,
+    }))
+
+  const slides: Slide[] = skillId
+    ? skillSlides
+    : [
+        {
+          key: 'app',
+          title: 'Learning Tracker',
+          seconds: today.appSeconds,
+          progress: Math.min(today.appSeconds / STREAK_GOAL_SECONDS, 1),
+        },
+        ...skillSlides,
+      ]
 
   // a new day starts with one slide again
   const current = Math.min(index, slides.length - 1)
   const streakDone = today.appSeconds >= STREAK_GOAL_SECONDS
+  // the Learn sidebar uses the same white card look as its other widgets
+  const light = !!skillId
 
   return (
-    <div className="relative flex h-full min-h-48 overflow-hidden rounded-2xl bg-linear-to-br from-indigo-900 to-fuchsia-700 text-white">
+    <div
+      className={`relative flex h-full min-h-48 overflow-hidden rounded-2xl ${
+        light ? 'border border-gray-200 bg-white text-black' : 'bg-linear-to-br from-indigo-900 to-fuchsia-700 text-white'
+      }`}
+    >
       {/* slides stacked vertically, the stack moves by whole slides */}
       <div className="relative min-w-0 flex-1 overflow-hidden">
         <div
@@ -73,7 +87,7 @@ export function LearningTracker() {
           style={{ transform: `translateY(-${current * 100}%)` }}
         >
           {slides.map(slide => (
-            <TrackerSlide key={slide.key} slide={slide} streakDone={streakDone} />
+            <TrackerSlide key={slide.key} slide={slide} streakDone={streakDone} light={light} />
           ))}
         </div>
       </div>
@@ -110,28 +124,28 @@ export function LearningTracker() {
   )
 }
 
-function TrackerSlide({ slide, streakDone }: { slide: Slide; streakDone: boolean }) {
+function TrackerSlide({ slide, streakDone, light }: { slide: Slide; streakDone: boolean; light: boolean }) {
   const [big, small] = splitTime(slide.seconds)
 
   return (
     <div className="flex h-full flex-col justify-between p-5">
-      <p className="truncate text-xl font-medium">{slide.title}</p>
+      <p className={`truncate ${light ? 'text-base font-bold' : 'text-xl font-medium'}`}>{slide.title}</p>
 
       <div className="flex items-start justify-center gap-4">
-        <TimeUnit value={big.value} label={big.label} />
+        <TimeUnit value={big.value} label={big.label} light={light} />
         <span className="text-4xl font-bold leading-none">:</span>
-        <TimeUnit value={small.value} label={small.label} />
+        <TimeUnit value={small.value} label={small.label} light={light} />
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/35">
+        <div className={`h-2.5 flex-1 overflow-hidden rounded-full ${light ? 'bg-gray-100' : 'bg-white/35'}`}>
           <div
-            className="h-full rounded-full bg-white transition-[width] duration-500"
+            className={`h-full rounded-full transition-[width] duration-500 ${light ? 'bg-purple-700' : 'bg-white'}`}
             style={{ width: `${slide.progress * 100}%` }}
           />
         </div>
         <Flame
-          className={`h-7 w-7 shrink-0 ${streakDone ? 'fill-orange-400 text-orange-300' : 'text-white'}`}
+          className={`h-7 w-7 shrink-0 ${streakDone ? 'fill-orange-400 text-orange-300' : light ? 'text-gray-300' : 'text-white'}`}
           strokeWidth={1.5}
         />
       </div>
@@ -139,11 +153,11 @@ function TrackerSlide({ slide, streakDone }: { slide: Slide; streakDone: boolean
   )
 }
 
-function TimeUnit({ value, label }: { value: number; label: string }) {
+function TimeUnit({ value, label, light }: { value: number; label: string; light: boolean }) {
   return (
     <div className="flex flex-col items-center">
       <span className="text-4xl font-bold leading-none tabular-nums">{value}</span>
-      <span className="mt-1 text-sm text-white/90">{label}</span>
+      <span className={`mt-1 text-sm ${light ? 'text-gray-400' : 'text-white/90'}`}>{label}</span>
     </div>
   )
 }

@@ -309,3 +309,24 @@ export async function getMyPendingSuggestion(skillNodeId: string) {
     .maybeSingle()
   return data
 }
+
+// ── Other people with this skill (watchlist / learning / dormant) ──
+// get_skill_peers is SECURITY DEFINER: user_skills RLS is own-rows-only.
+
+export type PeerStatus = 'watchlist' | 'learning' | 'dormant'
+
+export interface SkillPeer {
+  user_id: string
+  first_name: string | null
+  last_name: string | null
+  username: string | null
+  avatar_url: string | null
+  status: PeerStatus
+  total_count: number
+}
+
+export async function fetchSkillPeers(skillNodeId: string, limit = 20): Promise<SkillPeer[]> {
+  const { data, error } = await supabase.rpc('get_skill_peers', { p_skill_node_id: skillNodeId, p_limit: limit })
+  if (error) throw error
+  return (data ?? []) as SkillPeer[]
+}
