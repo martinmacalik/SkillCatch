@@ -1,4 +1,4 @@
-# 24 – Teach: materiály jako soubory a složky (Drive styl)
+# 27 – Teach: materiály jako soubory a složky (Drive styl)
 
 Navazuje na [23 – knihovna materiálů](23-teach-knihovna-materialu.md). Hlavně **nové** věci:
 

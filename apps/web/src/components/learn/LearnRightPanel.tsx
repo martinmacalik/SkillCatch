@@ -6,6 +6,7 @@ import { TeachersWidget } from './TeachersWidget'
 import { LearningSkillsList } from './LearningSkillsList'
 import { SkillPeersWidget } from './SkillPeersWidget'
 import { LearningTracker } from '@/components/dashboard/LearningTracker'
+import { SkillRemindersWidget } from '@/components/reminders/SkillRemindersWidget'
 
 // Right-hand sidebar with two scenes:
 //  - default: widget bar (Navigation TOC + Teachers + today's time on this skill + people with it)
@@ -46,6 +47,7 @@ export function LearnRightPanel({
       <div className="flex flex-col gap-4">
         <NavigationWidget blocks={blocks} />
         <TeachersWidget skillNodeId={skillNodeId} />
+        <SkillRemindersWidget key={skillNodeId} skillNodeId={skillNodeId} />
         <LearningTracker skillId={skillNodeId} />
         <SkillPeersWidget key={skillNodeId} skillNodeId={skillNodeId} />
       </div>

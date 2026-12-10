@@ -12,6 +12,7 @@ import { conversationName, formatChatTime } from '@/lib/chat-queries'
 import { ConversationAvatar } from '@/components/chat/ChatAvatar'
 import { LearningProgressCard } from '@/components/time-tracker/LearningProgressCard'
 import { LearningTracker } from '@/components/dashboard/LearningTracker'
+import { RemindersCard } from '@/components/reminders/RemindersCard'
 import { useTodayActivity } from '@/hooks/useActivityTracker'
 import { fetchStreakDays, streakEndingYesterday, STREAK_GOAL_SECONDS } from '@/lib/activity-queries'
 
@@ -190,12 +191,7 @@ export default function DashboardPage() {
           <LearningProgressCard className="sm:col-span-2 sm:col-start-1 sm:row-start-2 2xl:col-span-3 2xl:col-start-1 2xl:row-start-1 2xl:row-end-3" />
 
           {/* Reminders: tablet col1 row3 | desktop rows 1-2, cols 4-5 */}
-          <div className="flex min-h-36 flex-col rounded-2xl bg-white p-6 sm:col-start-1 sm:row-start-3 2xl:col-span-2 2xl:col-start-4 2xl:row-start-1 2xl:row-end-3 2xl:min-h-0">
-            <h3 className="text-base font-semibold text-gray-900">Reminders</h3>
-            <div className="flex flex-1 items-center justify-center">
-              <p className="text-sm text-gray-400">No reminders yet</p>
-            </div>
-          </div>
+          <RemindersCard className="max-h-96 sm:col-start-1 sm:row-start-3 2xl:col-span-2 2xl:col-start-4 2xl:row-start-1 2xl:row-end-3 2xl:max-h-none 2xl:min-h-0" />
 
           {/* Skills Learning: tablet row4 full width | desktop rows 1-2, col 6 */}
           <div className="flex min-h-36 flex-col rounded-2xl bg-white p-6 sm:col-span-2 sm:col-start-1 sm:row-start-4 2xl:col-span-1 2xl:col-start-6 2xl:row-start-1 2xl:row-end-3 2xl:min-h-0">

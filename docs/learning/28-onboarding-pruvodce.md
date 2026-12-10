@@ -1,4 +1,4 @@
-# 25 – Onboarding: průvodce aplikací po prvním přihlášení
+# 28 – Onboarding: průvodce aplikací po prvním přihlášení
 
 Hlavně **nové** věci:
 

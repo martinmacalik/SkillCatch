@@ -14,14 +14,16 @@ interface Props {
   value: string // '' = all skills
   onChange: (skillId: string) => void
   className?: string
+  /** label of the empty choice (value '') */
+  emptyLabel?: string
 }
 
 /** Compact "All skills / one skill" filter: same dropdown as the Teach comboboxes, type to search. */
-export function SkillFilterCombobox({ skills, value, onChange, className }: Props) {
+export function SkillFilterCombobox({ skills, value, onChange, className, emptyLabel = 'All skills' }: Props) {
   // null = not typing, the input shows the selected skill
   const [query, setQuery] = useState<string | null>(null)
   const selected = skills.find(s => s.id === value)
-  const selectedLabel = selected?.name ?? 'All skills'
+  const selectedLabel = selected?.name ?? emptyLabel
 
   // empty query → "All skills" + every skill; typing → only matches, names starting with it first
   const rows = useMemo<(TrackableSkill | null)[]>(() => {
@@ -81,7 +83,7 @@ export function SkillFilterCombobox({ skills, value, onChange, className }: Prop
             key: r?.id ?? '__all',
             content: (
               <span className="flex items-center gap-2">
-                <span className={cn('flex-1 truncate', !r && 'font-medium')}>{r?.name ?? 'All skills'}</span>
+                <span className={cn('flex-1 truncate', !r && 'font-medium')}>{r?.name ?? emptyLabel}</span>
                 {r && GROUP_LABELS[r.group] && <span className="text-[11px] text-gray-400">{GROUP_LABELS[r.group]}</span>}
                 {(r?.id ?? '') === value && <Check className="h-4 w-4 shrink-0 text-purple-700" />}
               </span>

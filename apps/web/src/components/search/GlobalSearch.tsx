@@ -35,7 +35,8 @@ import { globalSearch, type ServerCategory, type ServerResults } from '@/lib/sea
  * ">" actions, "@" people, "#" skills.
  */
 
-type Category = ServerCategory | 'chats' | StaticCategory
+/** 'create' = the "Create skill …" fallback, always the very last section. */
+type Category = ServerCategory | 'chats' | StaticCategory | 'create'
 
 const CATEGORY: Record<Category, { label: string; all: string; preview: number; icon: LucideIcon }> = {
   my_skills: { label: 'My skills', all: 'All my skills', preview: 4, icon: Puzzle },
@@ -47,6 +48,7 @@ const CATEGORY: Record<Category, { label: string; all: string; preview: number; 
   people: { label: 'People', all: 'All people', preview: 2, icon: Users },
   teachers: { label: 'Teachers', all: 'All teachers', preview: 2, icon: GraduationCap },
   help: { label: 'Help & rewards', all: 'All help topics', preview: 3, icon: ChevronRight },
+  create: { label: 'Not what you need?', all: 'Create', preview: 1, icon: Plus },
 }
 
 const DEFAULT_ORDER: Category[] = ['my_skills', 'chats', 'actions', 'pages', 'settings', 'new_skills', 'people', 'teachers', 'help']
@@ -128,7 +130,10 @@ export function GlobalSearch({ variant = 'bar', onClose, onRequestOverlay, class
     const t = setTimeout(() => {
       globalSearch(q, serverScope ? 30 : 4, serverScope)
         .then((data) => !cancelled && setServer({ key: serverKey, data }))
-        .catch(() => !cancelled && setServer({ key: serverKey, data: {} }))
+        .catch((err) => {
+          console.error('global_search failed', err)
+          if (!cancelled) setServer({ key: serverKey, data: {} })
+        })
     }, 200)
     return () => {
       cancelled = true
@@ -263,15 +268,6 @@ export function GlobalSearch({ variant = 'bar', onClose, onRequestOverlay, class
         },
       })
     }
-    dynamic.push({
-      id: 'a-create-skill',
-      category: 'actions',
-      title: `Create skill “${q}”`,
-      subtitle: 'Suggest a skill that doesn’t exist yet',
-      icon: Plus,
-      run: { kind: 'go', to: '/dashboard/skills', state: { createSkill: true, createName: q } },
-      score: 25,
-    })
 
     const staticHits: Hit[] = [
       ...dynamic,
@@ -305,12 +301,33 @@ export function GlobalSearch({ variant = 'bar', onClose, onRequestOverlay, class
 
     const first = pageCategory(location.pathname)
     const order = first ? [first, ...DEFAULT_ORDER.filter((c) => c !== first)] : DEFAULT_ORDER
-    return order
+    const result = order
       .filter((c) => !scope || c === scope)
       .map((c) => out[c])
       .filter((s): s is Section => !!s && s.rows.length > 0)
       .map((s) => (scope ? s : { ...s, rows: s.rows.slice(0, CATEGORY[s.category].preview) }))
-  }, [q, server, chats, scope, location.pathname, navigate])
+
+    // "Create skill" always closes the list, unless a skill with exactly that name already exists
+    const key = q.toLowerCase()
+    const exists = [...(data.my_skills?.items ?? []), ...(data.new_skills?.items ?? [])].some((s) => s.name.toLowerCase() === key)
+    if (!loading && !exists && (!scope || scope === 'my_skills' || scope === 'new_skills')) {
+      result.push({
+        category: 'create',
+        total: 1,
+        rows: [
+          {
+            key: 'a-create-skill',
+            category: 'create',
+            title: `Create skill “${q}”`,
+            subtitle: 'Suggest a skill that doesn’t exist yet',
+            icon: Plus,
+            run: () => navigate('/dashboard/skills', { state: { createSkill: true, createName: q } }),
+          },
+        ],
+      })
+    }
+    return result
+  }, [q, server, chats, scope, loading, location.pathname, navigate])
 
   // flat list for the keyboard: rows + "All … ›"
   const items = useMemo<Item[]>(() => {

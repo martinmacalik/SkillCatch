@@ -1,4 +1,4 @@
--- First-login onboarding tour (docs/learning/25-onboarding-pruvodce.md)
+-- First-login onboarding tour (docs/learning/28-onboarding-pruvodce.md)
 --
 -- NULL = the user hasn't finished or skipped the tour yet → the app starts it after login.
 -- Set by the user themself (profiles_self_update RLS already allows it). Replay from Help
